@@ -12,6 +12,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 from app.api import health
 from app.core.observability import (
@@ -226,3 +227,40 @@ def test_clickhouse_probe_is_authenticated_and_does_not_follow_redirects(
     assert all(item.url.host == "clickhouse" for item in calls)
     assert all(item.headers["authorization"].startswith("Basic ") for item in calls)
     assert len(calls) == (1 if ping_status != 200 else 2)
+
+
+@pytest.mark.parametrize("adapter", ["redis", "clickhouse"])
+def test_readiness_survives_lost_adapter_connection_and_recovers(
+    probe_app: FastAPI, monkeypatch: pytest.MonkeyPatch, adapter: str
+) -> None:
+    # A stopped local service makes its client raise, not return a falsy answer.
+    lost = True
+    real_client = httpx.Client
+
+    def redis_ping() -> bool:
+        if lost and adapter == "redis":
+            raise RedisConnectionError("Error connecting to private-redis internal:6379")
+        return True
+
+    def clickhouse(request: httpx.Request) -> httpx.Response:
+        if lost and adapter == "clickhouse":
+            raise httpx.ConnectError("private-clickhouse internal:8123", request=request)
+        return httpx.Response(200, text="Ok.\n" if request.url.path == "/ping" else "1\n")
+
+    monkeypatch.undo()  # exercise the real ClickHouse probe instead of the fixture stub
+    monkeypatch.setattr(
+        health.httpx,
+        "Client",
+        lambda **kwargs: real_client(**kwargs, transport=httpx.MockTransport(clickhouse)),
+    )
+    probe_app.state.redis.ping = redis_ping
+    with TestClient(probe_app) as client:
+        response = client.get("/ready")
+        assert response.status_code == 503
+        assert response.json() == {"status": "not_ready"}
+        assert "private-" not in response.text and "internal" not in response.text
+        assert client.get("/health").status_code == 200
+        lost = False
+        # No cached verdict: the restored service is seen without restarting the API.
+        recovered = client.get("/ready")
+        assert recovered.status_code == 200 and recovered.json() == {"status": "ready"}
