@@ -265,6 +265,55 @@ def test_analyst_acknowledgement_is_versioned_audited_and_preserves_evidence(
         assert changes[0].details == {"before": "new", "after": "acknowledged"}
 
 
+def audit_rows_for(admin: Login, object_id: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    cursor: str | None = None
+    while True:
+        params = {"limit": "100", **({"cursor": cursor} if cursor else {})}
+        page = admin.client.get("/api/v1/audit", params=params, headers=admin.authorization)
+        assert page.status_code == 200
+        rows += [row for row in page.json()["items"] if row["object_id"] == object_id]
+        if (cursor := page.json()["next_cursor"]) is None:
+            return rows
+
+
+def test_one_status_change_is_replayable_from_audit_api_without_telemetry(
+    case: Case, admin: Login
+) -> None:
+    command = "powershell.exe -EncodedCommand U3ludGhldGljQXVkaXQ="
+    normalize_events(case, admin, [powershell(command)])
+    detect_once(processing_database(case), case.database.settings)
+    alert = alerts(case)[0]
+    analyst = user(case, admin, "soc_analyst")
+    path = f"/api/v1/alerts/{alert.id}"
+    # Detection already audited the alert's creation; only rows added by the PATCH count.
+    before = {row["id"] for row in audit_rows_for(admin, str(alert.id))}
+    changed = analyst.client.patch(
+        path, json={"status": "acknowledged"}, headers={**analyst.authorization, "If-Match": '"1"'}
+    )
+    assert changed.status_code == 200
+    # Re-applying the current status is rejected and must not leave a second audit trace.
+    unchanged = analyst.client.patch(
+        path, json={"status": "acknowledged"}, headers={**analyst.authorization, "If-Match": '"2"'}
+    )
+    assert unchanged.status_code == 409 and unchanged.json()["code"] == "status_unchanged"
+    rows = [row for row in audit_rows_for(admin, str(alert.id)) if row["id"] not in before]
+    assert len(rows) == 1
+    row = rows[0]
+    assert (row["action"], row["outcome"], row["object_type"]) == (
+        "alert.status_changed",
+        "success",
+        "alert",
+    )
+    assert row["actor_id"] == analyst.user_id
+    assert row["request_id"] == changed.headers["x-request-id"]
+    # The record replays the transition alone: no event, rule or command body is copied.
+    assert row["details"] == {"before": "new", "after": "acknowledged"}
+    serialized = canonical_json(row).decode()
+    for telemetry in (command, "U3ludGhldGljQXVkaXQ=", "host żółć", "alice", RULE):
+        assert telemetry not in serialized
+
+
 def test_readonly_and_source_credentials_cannot_mutate_alerts_or_test_rules(
     case: Case, admin: Login
 ) -> None:
