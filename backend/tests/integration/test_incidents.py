@@ -216,6 +216,50 @@ def test_live_case_spans_sources_derives_entities_and_retains_detached_evidence(
     assert reattached.json()["alert_count"] == 2
 
 
+def test_detaching_the_only_alert_returns_derived_facts_to_the_empty_case(
+    case: Case, admin: Login
+) -> None:
+    alert = scoped_alert(case, admin)
+    one = create(admin, alert_ids=[str(alert.id)])
+    assert one["alert_count"] == 1 and one["severity"] == alert.severity
+    assert one["first_seen"] == one["last_seen"] and one["first_seen"].startswith(
+        "2026-10-01T12:00:00"
+    )
+    assert one["related_users"] and one["related_hosts"] and one["mitre_techniques"]
+    assert one["dataset_ids"] == [str(alert.dataset_id)] and one["risk_score"] > 0
+    detached = admin.client.delete(
+        f"/api/v1/incidents/{one['id']}/alerts/{alert.id}",
+        headers={**admin.authorization, "If-Match": f'"{one["version"]}"'},
+    )
+    assert detached.status_code == 200, detached.text
+    after = detached.json()
+    empty = create(admin)
+    derived = (
+        "alert_count",
+        "first_seen",
+        "last_seen",
+        "related_users",
+        "related_hosts",
+        "related_ip_addresses",
+        "mitre_techniques",
+        "dataset_ids",
+        "risk_score",
+        "confidence",
+    )
+    # No stale time range, entity or score may survive the last link and feed correlation.
+    assert {key: after[key] for key in derived} == {key: empty[key] for key in derived}
+    assert after["alert_count"] == 0 and after["first_seen"] is None and after["risk_score"] == 0
+    assert {part["status"] for part in after["risk_explanation"]["components"]} == {
+        "not_applicable"
+    }
+    # The analyst-facing severity is not recomputed, and the detached proof stays readable.
+    assert after["severity"] == one["severity"] and after["version"] == one["version"] + 1
+    evidence = admin.client.get(
+        f"/api/v1/incidents/{one['id']}/evidence", headers=admin.authorization
+    ).json()
+    assert evidence["total"] == 1 and evidence["items"][0]["active"] is False
+
+
 def test_replay_cases_reject_other_modes_runs_and_datasets_in_api_and_storage(
     case: Case, admin: Login
 ) -> None:
