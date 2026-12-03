@@ -455,6 +455,41 @@ def test_unsupported_modifiers_never_fall_back_to_equality(modifier: str) -> Non
 
 
 @pytest.mark.parametrize(
+    "modifier",
+    [
+        "Contains",
+        "ENDSWITH",
+        "startswith ",
+        " contains",
+        "endswith|windash",
+        "contains|cased",
+        "utf16le|base64offset|contains",
+        "fieldref",
+        "expand",
+        "lt",
+        "gte",
+    ],
+)
+def test_near_miss_modifiers_are_refused_not_normalized(modifier: str) -> None:
+    # Sigma modifiers are exact lowercase names; a lenient spelling must not compile
+    # into a supported operator, and chained Sigma transforms must not drop a step.
+    with pytest.raises(SigmaValidationError) as error:
+        compile_rule(
+            source({"selection": {f"Image|{modifier}": "secret-input"}, "condition": "selection"})
+        )
+    assert error.value.code == "unsupported_modifier"
+    assert error.value.path == "detection"
+    assert "secret-input" not in str(error.value)
+    assert "secret-input" not in error.value.message
+    accepted = compile_rule(
+        source({"selection": {"Image|endswith": "secret-input"}, "condition": "selection"})
+    )
+    assert accepted.as_dict()["selections"]["selection"] == [
+        [{"field": "process.executable", "operator": "endswith", "values": ["secret-input"]}]
+    ]
+
+
+@pytest.mark.parametrize(
     "value", ["*powershell.exe", "powershell.?xe", r"\*powershell.exe", None, True, 1.5, {}, 42, ""]
 )
 def test_unsupported_detection_values_rejected(value: Any) -> None:
