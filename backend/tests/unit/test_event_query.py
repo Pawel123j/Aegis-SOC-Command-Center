@@ -133,6 +133,18 @@ def test_search_bounds(values: dict[str, object]) -> None:
         SearchRequest.model_validate(values)
 
 
+def test_window_bounds_compare_at_stored_microsecond_resolution() -> None:
+    data = SearchRequest.model_validate(
+        {"from": "2026-10-01T02:00:00.0000005+02:00", "to": "2026-10-01T00:00:01.9999999Z"}
+    )
+    assert data.from_ == datetime(2026, 10, 1, tzinfo=UTC)
+    assert data.to == datetime(2026, 10, 1, 0, 0, 1, 999999, tzinfo=UTC)
+    with pytest.raises(ValidationError):
+        SearchRequest.model_validate(
+            {"from": "2026-10-01T00:00:00Z", "to": "2026-10-01T00:00:00.0000009Z"}
+        )
+
+
 def test_get_parameters_parse_bounded_integer_strings() -> None:
     assert SearchParams.model_validate({"limit": "500"}).limit == 500
     with pytest.raises(ValidationError):

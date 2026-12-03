@@ -120,6 +120,39 @@ def test_typed_search_scopes_and_half_open_time_window(archive: ClickHouseEvents
     assert archive.search(request(q="user.name = null"), START, END) == ([], 0)
 
 
+def test_time_window_is_half_open_exactly_at_both_bounds(archive: ClickHouseEvents) -> None:
+    # One scope for every event, so only the time filter can include or exclude them.
+    scope = {"source_id": uuid4(), "dataset_id": uuid4()}
+    tick = timedelta(microseconds=1)
+    events = {
+        name: document(timestamp=moment, **scope)
+        for name, moment in {
+            "before_from": START - tick,
+            "at_from": START,
+            "before_to": END - tick,
+            "at_to": END,
+        }.items()
+    }
+    for event in events.values():
+        archive.insert(event)
+    names = {event["event_id"]: name for name, event in events.items()}
+
+    def found(data: SearchRequest) -> list[str]:
+        result = search(archive.settings, data, uuid4(), archive)
+        assert result.total == len(result.items)
+        return sorted(names[str(item.event_id)] for item in result.items)
+
+    window = {"source_id": scope["source_id"]}
+    assert found(request(**window)) == ["at_from", "before_to"]
+    # Equivalent offsets name the same instants; a wall-clock reading would shift both bounds.
+    shifted = SearchRequest.model_validate(
+        {"from": "2026-10-01T02:00:00+02:00", "to": "2026-10-01T19:00:00-05:00", **window}
+    )
+    assert found(shifted) == ["at_from", "before_to"]
+    assert found(request(to=END + tick, **window)) == ["at_from", "at_to", "before_to"]
+    assert found(request(**{"from": START + tick}, **window)) == ["before_to"]
+
+
 def test_cursor_pagination_has_no_duplicates_with_equal_timestamps(
     archive: ClickHouseEvents,
 ) -> None:
