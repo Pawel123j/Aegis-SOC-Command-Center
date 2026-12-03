@@ -237,6 +237,50 @@ def test_related_hosts_failed_login_counts_and_literal_search(case: Case, admin:
     assert read(admin, q="not-present' OR 1=1 --")["total"] == 0
 
 
+def test_same_text_in_different_kinds_stays_distinct_and_kind_filters_search(
+    case: Case, admin: Login
+) -> None:
+    # One observed string is a host name, an account, a process and (separately) an IP-shaped
+    # host name. Equal text must never merge identities or let one kind answer for another.
+    normalize_inputs(
+        case,
+        admin,
+        [
+            auth_event(
+                START,
+                host={"name": "atlas"},
+                user={"name": "atlas"},
+                process={"name": "atlas", "pid": 4242},
+                source={"ip": "192.0.2.10"},
+            ),
+            auth_event(
+                START + timedelta(seconds=1),
+                host={"name": "192.0.2.10"},
+                user={"name": "other"},
+                source={"ip": "192.0.2.10"},
+            ),
+        ],
+    )
+    named = read(admin, q="atlas")["items"]
+    assert sorted((row["kind"], row["label"]) for row in named) == [
+        ("host", "atlas"),
+        ("process", "atlas"),
+        ("user", "atlas"),
+    ]
+    assert len({row["id"] for row in named}) == 3
+    for row in named:
+        only = read(admin, q="atlas", kind=row["kind"])
+        assert only["total"] == 1 and only["items"][0]["id"] == row["id"]
+        assert read(admin, f"/{row['id']}")["kind"] == row["kind"]
+    address = read(admin, q="192.0.2.10")["items"]
+    assert sorted(row["kind"] for row in address) == ["host", "ip"]
+    assert len({row["id"] for row in address}) == 2
+    assert read(admin, q="192.0.2.10", kind="ip")["items"][0]["label"] == "192.0.2.10"
+    # Co-occurrence links profiles; it does not turn equal text into one entity.
+    user = next(row for row in named if row["kind"] == "user")
+    assert [row["label"] for row in read(admin, f"/{user['id']}/related")["items"]] == ["atlas"]
+
+
 def test_existing_v2_profile_priority_is_projected_without_recalculation(
     case: Case,
     admin: Login,
