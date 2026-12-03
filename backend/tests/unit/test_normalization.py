@@ -224,6 +224,64 @@ def test_linux_iso_time_needs_no_inferred_year() -> None:
     assert event(raw, "linux_auth").quality == []
 
 
+ONE_INSTANT = datetime(2026, 3, 10, 12, tzinfo=UTC)
+SSH_TAIL = "host sshd[1]: Accepted password for alice from 192.0.2.1 port 22 ssh2"
+
+
+@pytest.mark.parametrize(
+    ("source_type", "raw", "zone", "envelope"),
+    [
+        ("generic_json", {"timestamp": "2026-03-10T12:00:00Z"}, "UTC", {}),
+        ("generic_json", {"timestamp": "2026-03-10T13:00:00+01:00"}, "UTC", {}),
+        ("generic_json", {"@timestamp": "2026-03-10T07:00:00-05:00"}, "UTC", {}),
+        ("generic_json", {"event_time": "2026-03-10T17:45:00+05:45"}, "UTC", {}),
+        ("generic_json", {"timestamp": "2026-03-11T02:00:00+14:00"}, "UTC", {}),
+        (
+            "generic_json",
+            {"timestamp": "2026-03-10T07:00:00-05:00"},
+            "UTC",
+            {"timestamp": "2026-03-10T13:00:00+01:00"},
+        ),
+        ("linux_auth", f"2026-03-10T13:00:00+01:00 {SSH_TAIL}", "UTC", {}),
+        ("linux_auth", f"Mar 10 13:00:00 {SSH_TAIL}", "Europe/Warsaw", {}),
+        ("linux_auth", f"Mar 10 08:00:00 {SSH_TAIL}", "America/New_York", {}),
+        (
+            "nginx",
+            '192.0.2.1 - - [10/Mar/2026:13:00:00 +0100] "GET / HTTP/1.1" 200 1 "-" "-"',
+            "UTC",
+            {},
+        ),
+        ("nginx", {"time_local": "10/Mar/2026:07:00:00 -0500", "status": 200}, "UTC", {}),
+        ("nginx", {"time_local": "10/Mar/2026:17:45:00 +0545", "status": 200}, "UTC", {}),
+        ("firewall", "timestamp=2026-03-10T13:00:00+01:00 action=allow", "UTC", {}),
+    ],
+)
+def test_one_instant_in_any_zone_normalizes_to_one_utc_timestamp(
+    source_type: str, raw: Any, zone: str, envelope: dict[str, Any]
+) -> None:
+    # Offset or source zone must change only the notation, never the event instant:
+    # a wall-clock reading would shift these events by hours and break correlation windows.
+    context = replace(
+        CONTEXT,
+        source_type=source_type,
+        timezone=zone,
+        received_at=datetime(2026, 3, 10, 12, 5, tzinfo=UTC),
+    )
+    result = normalize({"source_type": source_type, "raw_event": raw, **envelope}, context)
+    assert result.timestamp == ONE_INSTANT
+    assert result.timestamp.utcoffset() is not None
+    assert not result.timestamp.utcoffset()
+
+
+def test_same_wall_clock_in_two_zones_is_two_instants() -> None:
+    assert event({"timestamp": "2026-03-10T12:00:00Z"}).timestamp == ONE_INSTANT
+    warsaw = event({"timestamp": "2026-03-10T12:00:00+01:00"})
+    assert warsaw.timestamp == datetime(2026, 3, 10, 11, tzinfo=UTC)
+    # Envelope priority holds between instants, not between wall-clock readings.
+    chosen = event({"timestamp": "2026-03-10T12:00:00Z"}, timestamp="2026-03-10T12:00:00+01:00")
+    assert chosen.timestamp == datetime(2026, 3, 10, 11, tzinfo=UTC)
+
+
 @pytest.mark.parametrize(
     "raw",
     [
