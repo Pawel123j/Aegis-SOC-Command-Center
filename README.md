@@ -3,6 +3,13 @@
 Projekt portfolio Security Engineering: docelowo lokalna platforma mini-SIEM, SOAR,
 Incident Response i Threat Hunting, z demonstracją opartą na prawdziwym pipeline logów.
 
+## Od logu do incydentu
+
+![Trzy etapy pracy w Aegis: zdarzenie Windows, alert z dowodem i sprawa do oceny analityka](docs/assets/aegis-log-alert-incident.gif)
+
+*Animowany schemat na danych syntetycznych, nie nagranie działającego panelu.*
+[Uruchom Aegis lokalnie](docs/local-start.md) lub zobacz [obsługę incydentów](docs/incidents.md).
+
 **Stan: PHASE 0–3 i Etapy 1–10 ukończone lokalnie — 2026-10-08.**
 Backend ma API źródeł, osobne tokeny ingestion, single/batch, idempotencję,
 PostgreSQL inbox/outbox, relay i worker z ograniczonym retry oraz kwarantanną.
