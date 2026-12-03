@@ -89,7 +89,9 @@ Przykładowe body wyszukiwania:
 
 Zakres jest półotwarty `[from, to)`, domyślnie obejmuje ostatnie 24 h,
 maksymalnie 7 dni. Obie granice muszą mieć jawny offset; lata wyszukiwania
-to 1970–2299. Limit wynosi 1–500. Osobne filtry UUID to `dataset_id`, `source_id`
+to 1970–2299. Granice, jak czas zdarzenia, mają rozdzielczość mikrosekund:
+dokładniejsza frakcja jest obcinana, a odpowiedź zwraca użyte `from` i `to`.
+Limit wynosi 1–500. Osobne filtry UUID to `dataset_id`, `source_id`
 i `run_id`. Odpowiedź zawiera `items`, `total`, `next_cursor`, `from` i `to`.
 Przy kolejnej stronie zachowaj wszystkie filtry i użyj `next_cursor` jako `cursor`.
 Kursor jest podpisany, ważny 15 minut i związany z użytkownikiem oraz pełnym
