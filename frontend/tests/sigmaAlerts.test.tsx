@@ -159,3 +159,58 @@ it('renders the v3 policy contract and retained Sigma contribution metadata with
     'Declared Sigma severity contributes D only.',
   );
 });
+
+it('pages alerts that share one created_at by the opaque server cursor, never by time', async () => {
+  // The server breaks the timestamp tie by id; the view must forward next_cursor unchanged,
+  // keep the filters, and return to the exact earlier page instead of re-deriving a boundary.
+  const tie = (id: string, title: string): AlertDetail => ({
+    ...sigmaAlert,
+    id,
+    title,
+    created_at: sigmaAlert.created_at,
+  });
+  const pages: Record<string, { items: AlertDetail[]; next_cursor: string | null; total: number }> =
+    {
+      first: {
+        items: [
+          tie('80000000-0000-0000-0000-000000000003', 'Tie alert C'),
+          tie('80000000-0000-0000-0000-000000000002', 'Tie alert B'),
+        ],
+        next_cursor: 'signed.page-two',
+        total: 3,
+      },
+      'signed.page-two': {
+        items: [tie('80000000-0000-0000-0000-000000000001', 'Tie alert A')],
+        next_cursor: null,
+        total: 3,
+      },
+    };
+  const listed: URLSearchParams[] = [];
+  vi.mocked(api.get).mockImplementation(async (path) => {
+    if (!path.startsWith('/alerts?')) throw new Error(`unexpected ${path}`);
+    const query = new URLSearchParams(path.slice('/alerts?'.length));
+    listed.push(query);
+    return pages[query.get('cursor') ?? 'first'];
+  });
+  render(<Alerts user={sigmaReader} onEvent={vi.fn()} onCreateIncident={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'new' } });
+  expect(await screen.findByText('Tie alert C')).toBeInTheDocument();
+  expect(screen.getByText('Tie alert B')).toBeInTheDocument();
+  expect(screen.getByText('Strona 1')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Następna' }));
+  expect(await screen.findByText('Tie alert A')).toBeInTheDocument();
+  expect(screen.queryByText('Tie alert B')).not.toBeInTheDocument();
+  expect(screen.getByText('Strona 2')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Następna' })).toBeDisabled();
+  const second = listed.at(-1)!;
+  expect(second.get('cursor')).toBe('signed.page-two');
+  expect(second.get('status')).toBe('new');
+  expect([...second.keys()].sort()).toEqual(['cursor', 'limit', 'status']);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Poprzednia' }));
+  expect(await screen.findByText('Tie alert C')).toBeInTheDocument();
+  expect(screen.getByText('Strona 1')).toBeInTheDocument();
+  expect(listed.at(-1)!.has('cursor')).toBe(false);
+  expect(listed.at(-1)!.get('status')).toBe('new');
+});
