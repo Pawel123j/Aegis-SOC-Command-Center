@@ -1,5 +1,33 @@
 # Aegis SOC Command Center
 
+## Start here
+
+One local run from a clean checkout to a real alert and case, checked end to end
+in the running panel on 2026-12-04 with one synthetic Windows event.
+
+1. **Start the stack.** Windows: run [Uruchom Aegis.cmd](Uruchom%20Aegis.cmd)
+   ([step-by-step guide](docs/local-start.md)). Linux/macOS: follow
+   [Instalacja i Docker](#instalacja-i-docker). Both ask you to set the first
+   `admin` password; there is no default password.
+2. **Sign in** at [localhost:8080](http://localhost:8080).
+3. **Send the log.** In *Źródła logów*, create a source and tick `windows_auth`.
+   Under *Prześlij logi*, choose *Batch envelope JSON*, paste
+   [windows-local-admin-4732.json](demo/fixtures/windows-local-admin-4732.json)
+   and send it. Wait until *Sprawdzone przez reguły* shows 1.
+4. **Open the alert.** In *Alerty*, click *Analizuj*: a High alert from
+   `windows-local-admin-member-added`, mapped to T1098.007, with one evidence
+   event (actor, target SID, host) and a link to the original log.
+5. **Open the case.** In *Incydenty*, click *Otwórz incydent*: the High alert
+   opened a case automatically, waiting for an analyst.
+
+![Alert explanation in the running panel with its evidence event](docs/assets/aegis-alert-evidence.png)
+
+![Case opened automatically from the High alert](docs/assets/aegis-incident-case.png)
+
+*Screenshots of the running panel (UI in Polish) after the steps above.*
+The event uses local demo names and made-up SIDs. Sending it again to the same
+source counts as a duplicate; create a new source to repeat the run.
+
 Projekt portfolio Security Engineering: docelowo lokalna platforma mini-SIEM, SOAR,
 Incident Response i Threat Hunting, z demonstracją opartą na prawdziwym pipeline logów.
 
