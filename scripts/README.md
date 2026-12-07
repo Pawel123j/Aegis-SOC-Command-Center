@@ -15,6 +15,7 @@ Ustawienie execution policy dotyczy tylko tego procesu PowerShell.
 | `status` | Pokazuje stan usług i publiczne sondy; nie sprawdza pełnego przetwarzania |
 | `admin` | Interaktywnie tworzy pierwszego administratora, domyślnie `admin` |
 | `check` | Interaktywnie sprawdza aktualny przepływ ingestion z istniejącym administratorem |
+| `demo` | Ścieżka „Start here”: próbka 4732 → zdarzenie, alert i incydent, ponowne wysłanie bez drugiego incydentu ([demo_start_here.py](demo_start_here.py)) |
 | `stop` | Zatrzymuje usługi z zachowaniem wolumenów i konfiguracji |
 
 Przykład z katalogu głównego repozytorium:
