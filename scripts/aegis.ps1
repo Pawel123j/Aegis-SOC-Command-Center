@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('start', 'status', 'stop', 'admin', 'check')]
+    [ValidateSet('start', 'status', 'stop', 'admin', 'check', 'demo')]
     [string]$Action = 'start',
     [ValidateSet('auto', 'online', 'offline')]
     [string]$BuildMode = 'auto',
@@ -252,20 +252,25 @@ function Initialize-Admin {
 }
 
 function Check-Runtime {
-    param([switch]$OnlyHealth)
+    param([switch]$OnlyHealth, [switch]$Demo)
+    # demo_start_here.py runs the README Start here path; it reads demo/fixtures.
+    $checkScript = if ($Demo) { 'demo_start_here.py' } else { 'check_runtime.py' }
     $python = Find-Python
     $arguments = @('--base-url', 'http://127.0.0.1:8080', '--origin', $script:PublicOrigin)
     if ($OnlyHealth) { $arguments += '--health-only' } else { $arguments += @('--username', $Username) }
     if ($python) {
-        & $python (Join-Path $PSScriptRoot 'check_runtime.py') @arguments
+        & $python (Join-Path $PSScriptRoot $checkScript) @arguments
         if ($LASTEXITCODE -ne 0) { throw 'Kontrola przeplywu nie powiodla sie.' }
         return
     }
     # No host Python is required for checking a normally built installation.
     $arguments[1] = 'http://host.docker.internal:8080'
-    $container = @('run', '--rm', '-i', '--mount',
-        "type=bind,source=$PSScriptRoot,target=/checks,readonly", $BaseImage,
-        'python', '/checks/check_runtime.py') + $arguments
+    # Mount only the scripts and the synthetic sample, never the project .env.
+    $fixtures = Join-Path $ProjectRoot 'demo\fixtures'
+    $container = @('run', '--rm', '-i',
+        '--mount', "type=bind,source=$PSScriptRoot,target=/aegis/scripts,readonly",
+        '--mount', "type=bind,source=$fixtures,target=/aegis/demo/fixtures,readonly",
+        $BaseImage, 'python', "/aegis/scripts/$checkScript") + $arguments
     if ($OnlyHealth) { Invoke-Docker $container; return }
     $secure = Read-Host 'Haslo administratora (ukryte)' -AsSecureString
     $pointer = [IntPtr]::Zero
@@ -320,6 +325,7 @@ try {
         }
         'admin' { Initialize-Admin }
         'check' { Check-Runtime -OnlyHealth:$HealthOnly }
+        'demo' { Check-Runtime -Demo }
     }
     exit 0
 } catch {

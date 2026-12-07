@@ -28,6 +28,36 @@ in the running panel on 2026-12-04 with one synthetic Windows event.
 The event uses local demo names and made-up SIDs. Sending it again to the same
 source counts as a duplicate; create a new source to repeat the run.
 
+### The same path in one command
+
+After step 1 (stack running, first `admin` set), steps 3–5 run through the real API:
+
+```sh
+python scripts/demo_start_here.py --username admin
+```
+
+On Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\aegis.ps1 -Action demo`
+(no host Python needed). The script asks for the password, creates a new `windows_auth`
+source, sends [the 4732 sample](demo/fixtures/windows-local-admin-4732.json), waits until
+the rules checked it and prints the event, alert and incident IDs. It then sends the
+same sample to the same source again and fails unless the API reports a duplicate and
+the source still has one alert and one case. Output of a local run on 2026-12-07:
+
+```text
+PASS: Start here demo on the real API
+  source     9eb02fbc-2914-4561-be38-1e92a6e3b0b6 (windows_auth, disabled after the run)
+  event      66ea2fcd-42c1-4e78-92ff-60bf91e007ee (batch 4c02f5ee-e6f7-439c-bfea-42cebbe64868)
+  alert      086cb991-f49c-4b3c-ae3c-e6ed1c04362e (high, windows-local-admin-member-added)
+  incident   845b03c7-b37b-4a6a-a1f8-a7d1497d5af4 (opened automatically)
+  repeat     batch ee800e0b-b926-450f-a2d5-b73b66028ca3: duplicate of the same event; 1 alert and 1 case for this source
+Open http://localhost:8080/ and review Alerty and Incydenty.
+```
+
+Every run uses a new source, so it can be repeated; IDs differ each time. The alert and
+case stay in the panel, and the source is disabled at the end. From a clean checkout on
+Linux/macOS, run the [Instalacja i Docker](#instalacja-i-docker) commands first. CI runs
+the same script against the composed stack in the *Backend foundation* workflow.
+
 Projekt portfolio Security Engineering: docelowo lokalna platforma mini-SIEM, SOAR,
 Incident Response i Threat Hunting, z demonstracją opartą na prawdziwym pipeline logów.
 
