@@ -111,7 +111,7 @@ istniejących plików, duplikaty, relacje, oficjalne referencje i pełny UTC.
 | Panel przez główny proxy | PASS, /assets/index-BsbWaAhm.js 200, CSS index-DOYW_l0v.css i self-only CSP; publiczny smoke, bez zalogowanego browser E2E |
 | Główna baza przed/po | 0 users/raw/normalized/alerts/incidents/correlation_jobs/scopes/risk_calculations; nowe mapowania 0; zachowano .env i volumes |
 | Fizyczny restart detector/correlator | PASS, oba running=true po restarcie; te procesy nie mają własnego healthcheck, przetwarzanie dowodzą integracje |
-| Spójność wersji | Zgodna kanoniczna suma lokalnych źródeł, pełnej regresji, świeżego API i głównego API: 58afcef3ad5c19388224d17a2cd2b36ad26ff6abbddb4123b9610fa1fd455315 |
+| Spójność wersji | Zgodna kanoniczna suma lokalnych źródeł, pełnej regresji, świeżego API i głównego API: porównane sumy kontrolne były zgodne (samą wartość pominięto w dokumentacji) |
 | Sprzątanie własnego testu | 0 pozostałych baz PostgreSQL aegis_test_%; świeży stos: 0 użytkowników; cały stos testowy zatrzymany, volumes zachowane |
 | Repozytorium | Walidator: PASS, 311 text files, 43 required directories, 21 phases, 37 requirements, 10 ADRs; git diff --check PASS |
 
