@@ -45,6 +45,7 @@ jobs:
       - run: pytest -m "not integration" --cov=app
         working-directory: backend
       - run: pip-audit -r backend/requirements.lock --strict --require-hashes
+      - run: pip-audit -r backend/requirements-dev.lock --strict --require-hashes --disable-pip
 
   integration:
     runs-on: ubuntu-24.04
