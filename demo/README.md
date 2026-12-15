@@ -27,7 +27,7 @@ reguła sprawdza kształt wywołania i niczego nie wykonuje.
 1. Uruchom stos i ustaw pierwszego administratora: Windows
    [Uruchom Aegis.cmd](../Uruchom%20Aegis.cmd), Linux/macOS
    [Instalacja i Docker](../README.md#instalacja-i-docker).
-2. Uruchom wszystkie scenariusze (około 2–3 minut, bo korelator live czeka 120 s
+2. Uruchom wszystkie scenariusze (około 1,5–3 minut, bo korelator live czeka 120 s
    na spóźnione logi):
 
    ```sh

@@ -16,7 +16,7 @@ through the public API only. It then checks duplicate handling on the same sourc
 
 Timestamps are set relative to the moment of sending (offset_seconds), because the
 live correlator only accepts logs up to 120 s old and waits that long before it
-closes a window. A full run therefore takes about three minutes.
+closes a window. A full run therefore takes about two minutes.
 
 Only Python's standard library is needed. Credentials are read exactly as in
 demo_start_here.py; no secret is printed. Sources are disabled at the end; alerts

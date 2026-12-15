@@ -69,7 +69,7 @@ scenarios in [demo/scenarios](demo/scenarios/) through the real API and checks e
 from log to detection or correlation, alert and case, with negative controls and
 duplicate handling: a retried request, repeated logs and a changed log reusing a known
 ID. Expected results, the output of a local run and the limits are in
-[demo/README.md](demo/README.md). A run takes about three minutes because live
+[demo/README.md](demo/README.md). A run takes about two minutes because live
 correlation waits 120 s for late logs. CI runs it after the Start here demo.
 
 Projekt portfolio Security Engineering: docelowo lokalna platforma mini-SIEM, SOAR,
