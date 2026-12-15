@@ -1,0 +1,58 @@
+{
+  "id": "windows-new-local-admin",
+  "title": "Windows: konto dodane do lokalnych Administratorów",
+  "description": "Zdarzenie 4732 dla grupy S-1-5-32-544 daje alert High i automatyczną sprawę. Kontrola negatywna: ten sam operator dodaje członka do grupy Remote Desktop Users (S-1-5-32-555), co nie jest zmianą grupy administratorów.",
+  "source_types": ["windows_auth"],
+  "events": [
+    {
+      "source_type": "windows_auth",
+      "source_event_id": "scn1-4732-admins",
+      "offset_seconds": -60,
+      "raw_event": {
+        "EventID": 4732,
+        "Computer": "WS-DEMO-02.demo.local",
+        "EventData": {
+          "SubjectUserName": "demo.helpdesk",
+          "SubjectDomainName": "DEMO",
+          "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1201",
+          "MemberSid": "S-1-5-21-1111111111-2222222222-3333333333-1202",
+          "MemberName": "-",
+          "TargetSid": "S-1-5-32-544",
+          "TargetUserName": "Administrators",
+          "TargetDomainName": "Builtin"
+        }
+      }
+    },
+    {
+      "source_type": "windows_auth",
+      "source_event_id": "scn1-4732-rdp-users",
+      "offset_seconds": -50,
+      "raw_event": {
+        "EventID": 4732,
+        "Computer": "WS-DEMO-02.demo.local",
+        "EventData": {
+          "SubjectUserName": "demo.helpdesk",
+          "SubjectDomainName": "DEMO",
+          "SubjectUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1201",
+          "MemberSid": "S-1-5-21-1111111111-2222222222-3333333333-1203",
+          "MemberName": "-",
+          "TargetSid": "S-1-5-32-555",
+          "TargetUserName": "Remote Desktop Users",
+          "TargetDomainName": "Builtin"
+        }
+      }
+    }
+  ],
+  "expected": {
+    "alerts": [
+      {
+        "rule_id": "windows-local-admin-member-added",
+        "severity": "high",
+        "detection_type": "single_event",
+        "evidence": ["scn1-4732-admins"]
+      }
+    ],
+    "incidents": 1,
+    "silent": ["scn1-4732-rdp-users"]
+  }
+}

@@ -68,7 +68,7 @@ jobs:
       - run: docker compose build api && docker compose --profile test build tests
       - run: docker compose up -d --wait
       - run: curl --fail --silent --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8080/health && curl --fail --silent --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8080/ready
-      - name: Start here demo on the running stack (real API, synthetic 4732)
+      - name: Start here demo and synthetic scenarios on the running stack (real API)
         run: |
           password="$(python -c 'import secrets; print("ci-demo-" + secrets.token_urlsafe(24))')"
           echo "::add-mask::$password"
@@ -76,6 +76,8 @@ jobs:
             python -m app.bootstrap --username ci-demo-admin
           printf '%s\n' "$password" |
             python scripts/demo_start_here.py --username ci-demo-admin --password-stdin
+          printf '%s\n' "$password" |
+            python scripts/demo_scenarios.py --username ci-demo-admin --password-stdin
       - run: docker compose --profile test run --rm tests
       - name: Service status on failure
         if: failure()

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('start', 'status', 'stop', 'admin', 'check', 'demo')]
+    [ValidateSet('start', 'status', 'stop', 'admin', 'check', 'demo', 'scenarios')]
     [string]$Action = 'start',
     [ValidateSet('auto', 'online', 'offline')]
     [string]$BuildMode = 'auto',
@@ -252,9 +252,10 @@ function Initialize-Admin {
 }
 
 function Check-Runtime {
-    param([switch]$OnlyHealth, [switch]$Demo)
+    param([switch]$OnlyHealth, [switch]$Demo, [switch]$Scenarios)
     # demo_start_here.py runs the README Start here path; it reads demo/fixtures.
-    $checkScript = if ($Demo) { 'demo_start_here.py' } else { 'check_runtime.py' }
+    # demo_scenarios.py runs every synthetic scenario; it reads demo/scenarios.
+    $checkScript = if ($Scenarios) { 'demo_scenarios.py' } elseif ($Demo) { 'demo_start_here.py' } else { 'check_runtime.py' }
     $python = Find-Python
     $arguments = @('--base-url', 'http://127.0.0.1:8080', '--origin', $script:PublicOrigin)
     if ($OnlyHealth) { $arguments += '--health-only' } else { $arguments += @('--username', $Username) }
@@ -265,11 +266,13 @@ function Check-Runtime {
     }
     # No host Python is required for checking a normally built installation.
     $arguments[1] = 'http://host.docker.internal:8080'
-    # Mount only the scripts and the synthetic sample, never the project .env.
+    # Mount only the scripts and the synthetic samples, never the project .env.
     $fixtures = Join-Path $ProjectRoot 'demo\fixtures'
+    $scenarioFiles = Join-Path $ProjectRoot 'demo\scenarios'
     $container = @('run', '--rm', '-i',
         '--mount', "type=bind,source=$PSScriptRoot,target=/aegis/scripts,readonly",
         '--mount', "type=bind,source=$fixtures,target=/aegis/demo/fixtures,readonly",
+        '--mount', "type=bind,source=$scenarioFiles,target=/aegis/demo/scenarios,readonly",
         $BaseImage, 'python', "/aegis/scripts/$checkScript") + $arguments
     if ($OnlyHealth) { Invoke-Docker $container; return }
     $secure = Read-Host 'Haslo administratora (ukryte)' -AsSecureString
@@ -326,6 +329,7 @@ try {
         'admin' { Initialize-Admin }
         'check' { Check-Runtime -OnlyHealth:$HealthOnly }
         'demo' { Check-Runtime -Demo }
+        'scenarios' { Check-Runtime -Scenarios }
     }
     exit 0
 } catch {
