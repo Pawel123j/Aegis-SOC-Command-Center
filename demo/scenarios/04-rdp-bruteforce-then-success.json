@@ -1,0 +1,190 @@
+{
+  "id": "rdp-bruteforce-then-success",
+  "title": "Windows: seria nieudanych logowań zakończona sukcesem",
+  "description": "Pięć nieudanych logowań RDP (4625) konta DEMO\\demo.analyst z 203.0.113.45 na WS-DEMO-04, potem udane logowanie (4624) tej samej tożsamości. Korelator live (bufor 120 s) tworzy alert Medium repeated_authentication_failures i alert High possible_bruteforce_compromise, który otwiera sprawę. Kontrola negatywna: udane logowanie innego konta (DEMO\\demo.backup) z tego samego IP, np. zza NAT, nie dołącza do sekwencji.",
+  "source_types": [
+    "windows_auth"
+  ],
+  "events": [
+    {
+      "source_type": "windows_auth",
+      "source_event_id": "scn4-4625-fail-1",
+      "offset_seconds": -85,
+      "raw_event": {
+        "EventID": 4625,
+        "Computer": "WS-DEMO-04.demo.local",
+        "EventData": {
+          "SubjectUserSid": "S-1-5-18",
+          "SubjectUserName": "WS-DEMO-04$",
+          "SubjectDomainName": "DEMO",
+          "TargetUserSid": "S-1-0-0",
+          "TargetUserName": "demo.analyst",
+          "TargetDomainName": "DEMO",
+          "IpAddress": "203.0.113.45",
+          "IpPort": "50121",
+          "LogonType": "10",
+          "Status": "0xC000006D"
+        }
+      }
+    },
+    {
+      "source_type": "windows_auth",
+      "source_event_id": "scn4-4625-fail-2",
+      "offset_seconds": -80,
+      "raw_event": {
+        "EventID": 4625,
+        "Computer": "WS-DEMO-04.demo.local",
+        "EventData": {
+          "SubjectUserSid": "S-1-5-18",
+          "SubjectUserName": "WS-DEMO-04$",
+          "SubjectDomainName": "DEMO",
+          "TargetUserSid": "S-1-0-0",
+          "TargetUserName": "demo.analyst",
+          "TargetDomainName": "DEMO",
+          "IpAddress": "203.0.113.45",
+          "IpPort": "50122",
+          "LogonType": "10",
+          "Status": "0xC000006D"
+        }
+      }
+    },
+    {
+      "source_type": "windows_auth",
+      "source_event_id": "scn4-4625-fail-3",
+      "offset_seconds": -75,
+      "raw_event": {
+        "EventID": 4625,
+        "Computer": "WS-DEMO-04.demo.local",
+        "EventData": {
+          "SubjectUserSid": "S-1-5-18",
+          "SubjectUserName": "WS-DEMO-04$",
+          "SubjectDomainName": "DEMO",
+          "TargetUserSid": "S-1-0-0",
+          "TargetUserName": "demo.analyst",
+          "TargetDomainName": "DEMO",
+          "IpAddress": "203.0.113.45",
+          "IpPort": "50123",
+          "LogonType": "10",
+          "Status": "0xC000006D"
+        }
+      }
+    },
+    {
+      "source_type": "windows_auth",
+      "source_event_id": "scn4-4625-fail-4",
+      "offset_seconds": -70,
+      "raw_event": {
+        "EventID": 4625,
+        "Computer": "WS-DEMO-04.demo.local",
+        "EventData": {
+          "SubjectUserSid": "S-1-5-18",
+          "SubjectUserName": "WS-DEMO-04$",
+          "SubjectDomainName": "DEMO",
+          "TargetUserSid": "S-1-0-0",
+          "TargetUserName": "demo.analyst",
+          "TargetDomainName": "DEMO",
+          "IpAddress": "203.0.113.45",
+          "IpPort": "50124",
+          "LogonType": "10",
+          "Status": "0xC000006D"
+        }
+      }
+    },
+    {
+      "source_type": "windows_auth",
+      "source_event_id": "scn4-4625-fail-5",
+      "offset_seconds": -65,
+      "raw_event": {
+        "EventID": 4625,
+        "Computer": "WS-DEMO-04.demo.local",
+        "EventData": {
+          "SubjectUserSid": "S-1-5-18",
+          "SubjectUserName": "WS-DEMO-04$",
+          "SubjectDomainName": "DEMO",
+          "TargetUserSid": "S-1-0-0",
+          "TargetUserName": "demo.analyst",
+          "TargetDomainName": "DEMO",
+          "IpAddress": "203.0.113.45",
+          "IpPort": "50125",
+          "LogonType": "10",
+          "Status": "0xC000006D"
+        }
+      }
+    },
+    {
+      "source_type": "windows_auth",
+      "source_event_id": "scn4-4624-success",
+      "offset_seconds": -55,
+      "raw_event": {
+        "EventID": 4624,
+        "Computer": "WS-DEMO-04.demo.local",
+        "EventData": {
+          "SubjectUserSid": "S-1-5-18",
+          "SubjectUserName": "WS-DEMO-04$",
+          "SubjectDomainName": "DEMO",
+          "TargetUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1301",
+          "TargetUserName": "demo.analyst",
+          "TargetDomainName": "DEMO",
+          "IpAddress": "203.0.113.45",
+          "IpPort": "50130",
+          "LogonType": "10",
+          "TargetLogonId": "0x5a1f0"
+        }
+      }
+    },
+    {
+      "source_type": "windows_auth",
+      "source_event_id": "scn4-4624-other-user",
+      "offset_seconds": -50,
+      "raw_event": {
+        "EventID": 4624,
+        "Computer": "WS-DEMO-04.demo.local",
+        "EventData": {
+          "SubjectUserSid": "S-1-5-18",
+          "SubjectUserName": "WS-DEMO-04$",
+          "SubjectDomainName": "DEMO",
+          "TargetUserSid": "S-1-5-21-1111111111-2222222222-3333333333-1302",
+          "TargetUserName": "demo.backup",
+          "TargetDomainName": "DEMO",
+          "IpAddress": "203.0.113.45",
+          "IpPort": "50131",
+          "LogonType": "10",
+          "TargetLogonId": "0x5a2b4"
+        }
+      }
+    }
+  ],
+  "expected": {
+    "alerts": [
+      {
+        "rule_id": "repeated_authentication_failures",
+        "severity": "medium",
+        "detection_type": "correlation",
+        "evidence": [
+          "scn4-4625-fail-1",
+          "scn4-4625-fail-2",
+          "scn4-4625-fail-3",
+          "scn4-4625-fail-4",
+          "scn4-4625-fail-5"
+        ]
+      },
+      {
+        "rule_id": "possible_bruteforce_compromise",
+        "severity": "high",
+        "detection_type": "correlation",
+        "evidence": [
+          "scn4-4625-fail-1",
+          "scn4-4625-fail-2",
+          "scn4-4625-fail-3",
+          "scn4-4625-fail-4",
+          "scn4-4625-fail-5",
+          "scn4-4624-success"
+        ]
+      }
+    ],
+    "incidents": 1,
+    "silent": [
+      "scn4-4624-other-user"
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "normal-activity",
+  "title": "Zwykła aktywność: logowanie, sudo, WWW i firewall",
+  "description": "Kontrola fałszywych alarmów. Jedno udane logowanie kluczem, zwykłe sudo, żądanie WWW i zablokowany ruch na firewallu nie powinny dać żadnego alertu ani sprawy.",
+  "source_types": ["firewall", "linux_auth", "nginx"],
+  "events": [
+    {
+      "source_type": "linux_auth",
+      "source_event_id": "scn5-ssh-key-login",
+      "offset_seconds": -60,
+      "raw_event": "{syslog_time} web-demo-01 sshd[4101]: Accepted publickey for demo.deploy from 198.51.100.20 port 40222 ssh2: ED25519 SHA256:demo-deploy"
+    },
+    {
+      "source_type": "linux_auth",
+      "source_event_id": "scn5-sudo-id",
+      "offset_seconds": -58,
+      "raw_event": "{syslog_time} web-demo-01 sudo[4102]: demo.deploy : TTY=pts/0 ; PWD=/srv/app ; USER=root ; COMMAND=/usr/bin/id"
+    },
+    {
+      "source_type": "nginx",
+      "source_event_id": "scn5-nginx-get",
+      "offset_seconds": -56,
+      "raw_event": {
+        "remote_addr": "198.51.100.21",
+        "remote_user": "-",
+        "request": "GET /status HTTP/1.1",
+        "status": 200,
+        "body_bytes_sent": "512",
+        "http_user_agent": "demo-healthcheck/1.0"
+      }
+    },
+    {
+      "source_type": "firewall",
+      "source_event_id": "scn5-firewall-drop",
+      "offset_seconds": -54,
+      "raw_event": "hostname=edge-demo action=drop proto=TCP src=192.0.2.77 dst=198.51.100.10 spt=51515 dpt=23 bytes=60 packets=1"
+    }
+  ],
+  "expected": {
+    "alerts": [],
+    "incidents": 0,
+    "silent": ["scn5-ssh-key-login", "scn5-sudo-id", "scn5-nginx-get", "scn5-firewall-drop"]
+  }
+}

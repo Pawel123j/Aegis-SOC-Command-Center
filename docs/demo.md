@@ -1,7 +1,10 @@
 # Demo i scenariusz prezentacji
 
-Status: projekt PHASE 0. Generator będzie implementowany w PHASE 14; fixtures
-źródeł/reguł powstają wcześniej. Żaden opisany alert nie jest seedowany do bazy.
+Status: generator replay nadal zaplanowany (PHASE 14). Działa już pięć syntetycznych
+scenariuszy live z oczekiwanym wynikiem i automatycznym testem przepływu od logu do
+sprawy, z duplikatami: [demo/README.md](../demo/README.md),
+`scripts/demo_scenarios.py`. Żaden alert ani sprawa nie jest seedowany do bazy;
+powstają w prawdziwym pipeline.
 
 ## Kontrakt generatora
 

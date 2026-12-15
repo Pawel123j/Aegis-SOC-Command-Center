@@ -58,6 +58,20 @@ case stay in the panel, and the source is disabled at the end. From a clean chec
 Linux/macOS, run the [Instalacja i Docker](#instalacja-i-docker) commands first. CI runs
 the same script against the composed stack in the *Backend foundation* workflow.
 
+### Five synthetic scenarios with expected results
+
+```sh
+python scripts/demo_scenarios.py --username admin
+```
+
+(Windows: `.\scripts\aegis.ps1 -Action scenarios`.) It sends the logs of five
+scenarios in [demo/scenarios](demo/scenarios/) through the real API and checks each step
+from log to detection or correlation, alert and case, with negative controls and
+duplicate handling: a retried request, repeated logs and a changed log reusing a known
+ID. Expected results, the output of a local run and the limits are in
+[demo/README.md](demo/README.md). A run takes about three minutes because live
+correlation waits 120 s for late logs. CI runs it after the Start here demo.
+
 Projekt portfolio Security Engineering: docelowo lokalna platforma mini-SIEM, SOAR,
 Incident Response i Threat Hunting, z demonstracją opartą na prawdziwym pipeline logów.
 

@@ -1,0 +1,54 @@
+{
+  "id": "powershell-encoded-command",
+  "title": "Windows: PowerShell z kodowanym poleceniem",
+  "description": "Proces 4688 powershell.exe z -EncodedCommand daje alert High (T1059.001) i automatyczną sprawę. Zakodowana treść to nieszkodliwe Get-Date; reguła sprawdza kształt wywołania, nie wykonuje kodu. Kontrola negatywna: zwykłe powershell.exe -NoProfile -Command Get-Date.",
+  "source_types": ["windows_process"],
+  "events": [
+    {
+      "source_type": "windows_process",
+      "source_event_id": "scn2-4688-encoded",
+      "offset_seconds": -60,
+      "raw_event": {
+        "EventID": 4688,
+        "Computer": "WS-DEMO-03.demo.local",
+        "EventData": {
+          "SubjectUserName": "demo.designer",
+          "SubjectDomainName": "DEMO",
+          "NewProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "NewProcessId": "0x1a2c",
+          "ProcessId": "0x0f10",
+          "CommandLine": "powershell.exe -NoProfile -EncodedCommand RwBlAHQALQBEAGEAdABlAA=="
+        }
+      }
+    },
+    {
+      "source_type": "windows_process",
+      "source_event_id": "scn2-4688-plain",
+      "offset_seconds": -55,
+      "raw_event": {
+        "EventID": 4688,
+        "Computer": "WS-DEMO-03.demo.local",
+        "EventData": {
+          "SubjectUserName": "demo.designer",
+          "SubjectDomainName": "DEMO",
+          "NewProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "NewProcessId": "0x1a30",
+          "ProcessId": "0x0f10",
+          "CommandLine": "powershell.exe -NoProfile -Command Get-Date"
+        }
+      }
+    }
+  ],
+  "expected": {
+    "alerts": [
+      {
+        "rule_id": "powershell-suspicious-command",
+        "severity": "high",
+        "detection_type": "single_event",
+        "evidence": ["scn2-4688-encoded"]
+      }
+    ],
+    "incidents": 1,
+    "silent": ["scn2-4688-plain"]
+  }
+}

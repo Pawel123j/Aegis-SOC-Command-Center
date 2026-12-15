@@ -1,0 +1,32 @@
+{
+  "id": "linux-sudo-root-shell",
+  "title": "Linux: interaktywna powłoka root przez sudo",
+  "description": "sudo /bin/bash -i daje alert Medium do oceny. Medium nie otwiera sprawy automatycznie: sprawę tworzą tylko High i Critical. Kontrola negatywna: zwykłe polecenie sudo systemctl status.",
+  "source_types": ["linux_auth"],
+  "events": [
+    {
+      "source_type": "linux_auth",
+      "source_event_id": "scn3-sudo-shell",
+      "offset_seconds": -60,
+      "raw_event": "{syslog_time} app-demo-01 sudo[2101]: demo.ops : TTY=pts/1 ; PWD=/home/demo.ops ; USER=root ; COMMAND=/bin/bash -i"
+    },
+    {
+      "source_type": "linux_auth",
+      "source_event_id": "scn3-sudo-systemctl",
+      "offset_seconds": -55,
+      "raw_event": "{syslog_time} app-demo-01 sudo[2102]: demo.ops : TTY=pts/1 ; PWD=/home/demo.ops ; USER=root ; COMMAND=/usr/bin/systemctl status nginx"
+    }
+  ],
+  "expected": {
+    "alerts": [
+      {
+        "rule_id": "linux-root-session",
+        "severity": "medium",
+        "detection_type": "single_event",
+        "evidence": ["scn3-sudo-shell"]
+      }
+    ],
+    "incidents": 0,
+    "silent": ["scn3-sudo-systemctl"]
+  }
+}
