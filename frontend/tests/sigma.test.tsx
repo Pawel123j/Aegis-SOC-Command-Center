@@ -33,8 +33,13 @@ beforeEach(() => {
 });
 
 async function openImport() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Import Sigma Rule' }));
-  return screen.getByLabelText('Definicja Sigma (YAML)');
+  // The button renders disabled until /sigma/capabilities resolves, and a click
+  // on a disabled button is ignored. Wait until it is enabled (main CI
+  // 324faae failed here when capabilities arrived after the first lookup).
+  const button = await screen.findByRole('button', { name: 'Import Sigma Rule' });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+  return screen.findByLabelText('Definicja Sigma (YAML)');
 }
 async function validate(yaml = sigmaYaml) {
   fireEvent.change(screen.getByLabelText('Definicja Sigma (YAML)'), { target: { value: yaml } });
